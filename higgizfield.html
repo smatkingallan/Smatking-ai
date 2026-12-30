@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vion AI</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#050508;color:#fff;padding:14px 14px 150px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:28px;font-weight:bold}
+.logo span{background:linear-gradient(90deg,#8b5cf6,#ec4899,#f59e0b);-webkit-background-clip:text;color:transparent}
+.coins{background:#171724;padding:8px 12px;border-radius:20px;color:#fbbf24}
+.sub{color:#aaa;margin:4px 0 14px}
+.modes{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.modes button,.chips button{border:1px solid #2a2a40;background:#12121c;color:#fff;padding:10px 14px;border-radius:20px;white-space:nowrap}
+.modes button.active{background:#fff;color:#000;font-weight:bold}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:10px 0}
+#chat{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.msg{padding:13px;border-radius:18px;line-height:1.5;white-space:pre-wrap;max-width:92%}
+.me{background:#7c3aed;align-self:flex-end;border-bottom-right-radius:4px}
+.ai{background:#171724;align-self:flex-start;border-bottom-left-radius:4px}
+.ai img,.ai video{width:100%;border-radius:14px;display:block}
+.ai a{color:#c4b5fd}
+.small{font-size:12px;color:#aaa;margin-top:6px}
+.composer{position:fixed;left:10px;right:10px;bottom:10px;background:#14141f;border:1px solid #2a2a40;border-radius:24px;padding:10px}
+textarea{width:100%;height:58px;background:transparent;border:none;color:#fff;font-size:16px;resize:none;outline:none}
+.bar{display:flex;gap:8px;align-items:center}
+.bar select{background:#1e1e30;color:#fff;border:none;border-radius:14px;padding:10px}
+.iconBtn{width:42px;height:42px;border-radius:50%;border:none;background:#1e1e30;color:#fff;font-size:18px}
+#send{flex:1;height:42px;border:none;border-radius:21px;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-weight:bold;font-size:16px}
+#send:disabled{background:#444}
+#gallery{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+#gallery img{width:100%;height:90px;object-fit:cover;border-radius:12px}
+h3{margin:20px 0 4px}
+@keyframes zoomIn{from{transform:scale(1)}to{transform:scale(1.25)}}
+.motion{animation:zoomIn 6s ease-in-out infinite alternate}
+</style>
+</head>
+<body>
+
+<div class="top">
+<div class="logo">Vion <span>AI</span></div>
+<div class="coins">Coins <span id="coins">250</span></div>
+</div>
+<p class="sub">Ask anything. Imagine images. Create video. Talk by voice.</p>
+
+<div class="modes" id="modes">
+<button class="active" onclick="setMode(this,'chat')">Chat</button>
+<button onclick="setMode(this,'image')">Imagine Image</button>
+<button onclick="setMode(this,'video')">Imagine Video</button>
+<button onclick="setMode(this,'anime')">Anime</button>
+<button onclick="setMode(this,'logo')">Logo</button>
+<button onclick="setMode(this,'writer')">Writer</button>
+</div>
+
+<div class="chips">
+<button onclick="quick(this)">Trending in Uganda today</button>
+<button onclick="quick(this)">A cinematic Kampala sunset, drone shot</button>
+<button onclick="quick(this)">Write a viral TikTok caption</button>
+<button onclick="quick(this)">Explain AI like I am 10</button>
+</div>
+
+<div id="chat">
+<div class="msg ai">I am Vion. Choose Chat, Imagine Image, or Imagine Video below, then type or tap the mic.</div>
+</div>
+
+<h3>Your creations</h3>
+<div id="gallery"></div>
+<button onclick="clearAll()" style="margin-top:12px;background:none;border:none;color:#888">Clear chat and gallery</button>
+
+<div class="composer">
+<textarea id="prompt" placeholder="Ask Vion anything..."></textarea>
+<div class="bar">
+<select id="personality">
+<option value="You are Vion AI, a helpful, witty assistant. Answer clearly.">Fast</option>
+<option value="You are Vion AI Expert. Think step by step, give deep accurate answers with examples.">Expert</option>
+<option value="You are Vion AI, funny and bold like a friend, but still helpful.">Fun</option>
+<option value="You are Vion AI, a coding expert. Give clean code and explain it simply.">Code</option>
+</select>
+<button class="iconBtn" onclick="voiceInput()">🎤</button>
+<button id="send" onclick="sendMsg()">Send</button>
+</div>
+</div>
+
+<script>
+var coins=250;
+try{coins=parseInt(localStorage.getItem('vionCoins')||'250');}catch(e){}
+var mode='chat';
+var lastGen=0;
+var history=[];
+var gallery=[];
+try{gallery=JSON.parse(localStorage.getItem('vionGallery')||'[]');}catch(e){}
+var REAL='ultra realistic cinematic film still, shot on ARRI Alexa, natural skin texture, realistic lighting, shallow depth of field, film grain, ultra sharp, highly detailed, not cartoon, not CGI';
+
+function el(id){return document.getElementById(id);}
+el('coins').textContent=coins;
+renderGallery();
+
+function save(){
+try{
+localStorage.setItem('vionCoins',coins);
+localStorage.setItem('vionGallery',JSON.stringify(gallery.slice(0,30)));
+}catch(e){}
+el('coins').textContent=coins;
+}
+function setMode(btn,m){
+mode=m;
+var b=document.querySelectorAll('#modes button');
+for(var i=0;i<b.length;i++)b[i].classList.remove('active');
+btn.classList.add('active');
+el('prompt').placeholder=m=='chat'?'Ask Vion anything...':'Describe what to create...';
+}
+function quick(btn){el('prompt').value=btn.textContent;}
+function addMsg(text,cls){
+var d=document.createElement('div');
+d.className='msg '+cls;
+d.textContent=text;
+el('chat').appendChild(d);
+window.scrollTo(0,document.body.scrollHeight);
+return d;
+}
+function cost(){
+if(mode=='video')return 10;
+if(mode=='image'||mode=='anime'||mode=='logo')return 5;
+if(mode=='writer')return 2;
+return 1;
+}
+function isMedia(){return mode!='chat'&&mode!='writer';}
+function cooldown(){
+lastGen=Date.now();
+var btn=el('send');
+var t=setInterval(function(){
+var wait=45-Math.floor((Date.now()-lastGen)/1000);
+if(wait>0){btn.disabled=true;btn.textContent='Wait '+wait+'s';}
+else{btn.disabled=false;btn.textContent='Send';clearInterval(t);}
+},500);
+}
+function renderGallery(){
+var g=el('gallery');
+g.innerHTML='';
+for(var i=0;i<gallery.length;i++){
+var img=document.createElement('img');
+img.src=gallery[i];
+g.appendChild(img);
+}
+}
+function clearAll(){
+history=[];gallery=[];save();renderGallery();
+el('chat').innerHTML='<div class="msg ai">Cleared. What shall we create?</div>';
+}
+function speak(text){
+try{
+var u=new SpeechSynthesisUtterance(text.slice(0,500));
+speechSynthesis.speak(u);
+}catch(e){}
+}
+function voiceInput(){
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){alert('Voice input not supported in this browser. Try Chrome.');return;}
+var r=new SR();
+r.lang='en-US';
+r.onresult=function(e){el('prompt').value=e.results[0][0].transcript;};
+r.start();
+}
+function makeMedia(p){
+var finalPrompt=p;
+if(mode=='video')finalPrompt=p+', '+REAL+', cinematic movie scene';
+if(mode=='image')finalPrompt=p+', '+REAL;
+if(mode=='anime')finalPrompt=p+', anime style, studio ghibli, vibrant, ultra sharp';
+if(mode=='logo')finalPrompt='professional logo design, '+p+', minimalist, vector, plain background, ultra sharp';
+var url='https://image.pollinations.ai/prompt/'+encodeURIComponent(finalPrompt)+'?width=768&height=768&seed='+Math.floor(Math.random()*100000);
+var box=addMsg('Creating... this can take 20-90 seconds','ai');
+box.innerHTML='<div style="overflow:hidden;border-radius:14px"><img id="img'+Date.now()+'" crossorigin="anonymous" src="'+url+'"></div><div class="small">Vion Imagine</div><a href="'+url+'" target="_blank">Open / Download</a>';
+var img=box.querySelector('img');
+img.onload=function(){
+if(mode=='video')img.className='motion';
+gallery.unshift(url);
+save();renderGallery();
+};
+img.onerror=function(){box.textContent='Failed or rate limited. Wait for cooldown and try again.';};
+}
+function makeText(p){
+var box=addMsg('Vion is thinking...','ai');
+var context=history.slice(-6).join('\n');
+var full=el('personality').value+'\nConversation so far:\n'+context+'\nUser: '+p+'\nVion:';
+if(mode=='writer')full='Write a polished, engaging piece about: '+p;
+fetch('https://text.pollinations.ai/'+encodeURIComponent(full))
+.then(function(r){return r.text();})
+.then(function(t){
+box.textContent=t;
+history.push('User: '+p);
+history.push('Vion: '+t.slice(0,800));
+var b=document.createElement('button');
+b.textContent='Listen';
+b.style.cssText='display:block;margin-top:8px;padding:8px 14px;border:none;border-radius:16px;background:#2a2a40;color:#fff';
+b.onclick=function(){speak(t);};
+box.appendChild(b);
+window.scrollTo(0,document.body.scrollHeight);
+})
+.catch(function(){box.textContent='Failed. Check internet and try again.';});
+}
+function sendMsg(){
+var p=el('prompt').value.trim();
+if(!p){alert('Type something first');return;}
+var c=cost();
+if(coins<c){alert('Not enough coins');return;}
+var wait=45-Math.floor((Date.now()-lastGen)/1000);
+if(lastGen&&wait>0){alert('Wait '+wait+' seconds');return;}
+coins=coins-c;
+save();
+addMsg(p,'me');
+el('prompt').value='';
+cooldown();
+if(isMedia())makeMedia(p);
+else makeText(p);
+}
+</script>
+</body>
+</html>
