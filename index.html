@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vion AI</title>
+<title>Smatking AI</title>
+  <meta name="theme-color" content="#050508">
+<link rel="manifest" href="manifest.json">
 <style>
 *{box-sizing:border-box;font-family:Arial,sans-serif}
 body{margin:0;background:#050508;color:#fff;padding:14px 14px 150px}
@@ -40,7 +42,7 @@ h3{margin:20px 0 4px}
 <body>
 
 <div class="top">
-<div class="logo">Vion <span>AI</span></div>
+<div class="logo">Smatking <span>AI</span></div>
 <div class="coins">Coins <span id="coins">250</span></div>
 </div>
 <p class="sub">Ask anything. Imagine images. Create video. Talk by voice.</p>
@@ -62,7 +64,7 @@ h3{margin:20px 0 4px}
 </div>
 
 <div id="chat">
-<div class="msg ai">I am Vion. Choose Chat, Imagine Image, or Imagine Video below, then type or tap the mic.</div>
+<div class="msg ai">I am Smatking. Choose Chat, Imagine Image, or Imagine Video below, then type or tap the mic.</div>
 </div>
 
 <h3>Your creations</h3>
@@ -70,13 +72,13 @@ h3{margin:20px 0 4px}
 <button onclick="clearAll()" style="margin-top:12px;background:none;border:none;color:#888">Clear chat and gallery</button>
 
 <div class="composer">
-<textarea id="prompt" placeholder="Ask Vion anything..."></textarea>
+<textarea id="prompt" placeholder="Ask Smatking anything..."></textarea>
 <div class="bar">
 <select id="personality">
-<option value="You are Vion AI, a helpful, witty assistant. Answer clearly.">Fast</option>
-<option value="You are Vion AI Expert. Think step by step, give deep accurate answers with examples.">Expert</option>
-<option value="You are Vion AI, funny and bold like a friend, but still helpful.">Fun</option>
-<option value="You are Vion AI, a coding expert. Give clean code and explain it simply.">Code</option>
+<option value="You are Smatking AI, a helpful, witty assistant. Answer clearly.">Fast</option>
+<option value="You are Smatking AI Expert. Think step by step, give deep accurate answers with examples.">Expert</option>
+<option value="You are Smatking AI, funny and bold like a friend, but still helpful.">Fun</option>
+<option value="You are Smatking AI, a coding expert. Give clean code and explain it simply.">Code</option>
 </select>
 <button class="iconBtn" onclick="voiceInput()">🎤</button>
 <button id="send" onclick="sendMsg()">Send</button>
@@ -109,7 +111,7 @@ mode=m;
 var b=document.querySelectorAll('#modes button');
 for(var i=0;i<b.length;i++)b[i].classList.remove('active');
 btn.classList.add('active');
-el('prompt').placeholder=m=='chat'?'Ask Vion anything...':'Describe what to create...';
+el('prompt').placeholder=m=='chat'?'Ask Smatking anything...':'Describe what to create...';
 }
 function quick(btn){el('prompt').value=btn.textContent;}
 function addMsg(text,cls){
@@ -181,7 +183,7 @@ save();renderGallery();
 img.onerror=function(){box.textContent='Failed or rate limited. Wait for cooldown and try again.';};
 }
 function makeText(p){
-var box=addMsg('Vion is thinking...','ai');
+var box=addMsg('Smatking is thinking...','ai');
 var context=history.slice(-6).join('\n');
 var full=el('personality').value+'\nConversation so far:\n'+context+'\nUser: '+p+'\nVion:';
 if(mode=='writer')full='Write a polished, engaging piece about: '+p;
@@ -216,5 +218,7 @@ if(isMedia())makeMedia(p);
 else makeText(p);
 }
 </script>
-</body>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+</script></body>
 </html>
